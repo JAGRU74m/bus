@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — BusTrail</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --ink: #0f0e0a; --paper: #f5f2ea; --cream: #ede9de;
+      --gold: #c8973a; --teal: #1a6b6b; --border: #d4cfc2;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -45deg, transparent, transparent 40px,
+        rgba(200,151,58,0.03) 40px, rgba(200,151,58,0.03) 41px
+      );
+    }
+    .login-card {
+      background: var(--paper);
+      border-radius: 16px;
+      padding: 44px 40px;
+      width: 100%;
+      max-width: 400px;
+      position: relative;
+      z-index: 1;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+      animation: fadeUp 0.4s ease forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .login-logo {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .login-logo .icon-wrap {
+      width: 56px; height: 56px;
+      background: var(--ink);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 12px;
+      font-size: 22px;
+      color: var(--gold);
+    }
+    .login-logo h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--ink);
+    }
+    .login-logo p { font-size: 13px; color: #8a8070; margin-top: 2px; }
+    .form-group { margin-bottom: 18px; }
+    label {
+      display: block; font-size: 12px; font-weight: 700;
+      color: #8a8070; margin-bottom: 6px;
+      text-transform: uppercase; letter-spacing: 0.6px;
+    }
+    .input-wrap { position: relative; }
+    .input-wrap i {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      color: #b0a898; font-size: 14px;
+    }
+    input {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: 'Lato', sans-serif;
+      background: white;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(26,107,107,0.12); }
+    .btn-submit {
+      width: 100%;
+      padding: 13px;
+      background: var(--ink);
+      color: var(--gold);
+      border: none;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-submit:hover { background: #1a1915; }
+    .error-msg {
+      background: #fce8e4; color: #7a2315;
+      border: 1px solid #f0b5a8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .back-link {
+      display: block; text-align: center; margin-top: 20px;
+      font-size: 13px; color: #8a8070; text-decoration: none;
+    }
+    .back-link:hover { color: var(--teal); }
+    .hint {
+      background: var(--cream); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px; font-size: 12px;
+      color: #8a8070; margin-bottom: 20px; line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon-wrap"><i class="fa-solid fa-bus"></i></div>
+      <h1>BusTrail Admin</h1>
+      <p>Sign in to manage routes</p>
+    </div>
+
+    {% if error %}
+    <div class="error-msg">
+      <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="hint">
+      <strong>Default credentials:</strong><br>
+      Username: <code>admin</code> &nbsp;·&nbsp; Password: <code>admin123</code><br>
+      <em>Change these after first login.</em>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin_login') }}">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-user"></i>
+          <input type="text" id="username" name="username" required autocomplete="username" autofocus>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-lock"></i>
+          <input type="password" id="password" name="password" required autocomplete="current-password">
+        </div>
+      </div>
+      <button type="submit" class="btn-submit">
+        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+      </button>
+    </form>
+
+    <a href="{{ url_for('home') }}" class="back-link">
+      <i class="fa-solid fa-arrow-left"></i> Back to site
+    </a>
+  </div>
+</body>
+</html>

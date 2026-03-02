@@ -1,0 +1,55 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Edit Route — BusTrail Admin{% endblock %}
+{% block page_title %}Edit Route{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 560px">
+  <div class="card-header">
+    <h3><i class="fa-solid fa-pen" style="color:var(--gold)"></i> Edit Route #{{ route.id }}</h3>
+    <a href="{{ url_for('admin_routes') }}" class="btn btn-ghost btn-sm">Back to list</a>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('admin_edit_route', id=route.id) }}">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px">
+        <div class="form-group">
+          <label for="from_location">From Location</label>
+          <input type="text" id="from_location" name="from_location" value="{{ route.from_location }}" required>
+        </div>
+        <div class="form-group">
+          <label for="to_location">To Location</label>
+          <input type="text" id="to_location" name="to_location" value="{{ route.to_location }}" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="bus_name">Bus Name</label>
+        <input type="text" id="bus_name" name="bus_name" value="{{ route.bus_name }}" required>
+      </div>
+      <div class="form-group">
+        <label for="departure_time">Departure Time (HH:MM)</label>
+        <input type="time" id="departure_time" name="departure_time" value="{{ route.departure_time }}" required>
+      </div>
+      <div class="form-group">
+        <label for="via_stops">Via / Intermediate Stops <span style="font-weight:400;text-transform:none;color:#b0a898">(optional — comma-separated, in order)</span></label>
+        <input type="text" id="via_stops" name="via_stops"
+               value="{{ route.stops | map(attribute='stop_name') | join(', ') }}"
+               placeholder="e.g. Burdwan, Bankura, Bishnupur">
+        <div style="font-size:12px; color:var(--muted); margin-top:5px">
+          <i class="fa-solid fa-circle-info"></i>
+          Editing this will replace all existing stops for this route.
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary">
+          <i class="fa-solid fa-floppy-disk"></i> Update Route
+        </button>
+        <a href="{{ url_for('admin_routes') }}" class="btn btn-ghost">Cancel</a>
+        <a href="{{ url_for('admin_delete_route', id=route.id) }}"
+           class="btn btn-danger"
+           onclick="return confirm('Delete this route permanently?')">
+          <i class="fa-solid fa-trash"></i> Delete
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,550 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Appearance & Settings{% endblock %}
+{% block page_title %}Appearance & Settings{% endblock %}
+
+{% block head %}
+<style>
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } }
+
+  .settings-section {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .settings-section-header {
+    padding: 13px 18px;
+    background: var(--nav-bg);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .settings-body { padding: 18px 20px; }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .color-row:last-child { margin-bottom: 0; }
+
+  .color-row label {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0;
+  }
+
+  .color-row .color-desc {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    display: block;
+    margin-top: 1px;
+  }
+
+  .color-inputs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  input[type="color"] {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 2px !important;
+    border: 1.5px solid var(--border) !important;
+    border-radius: 6px !important;
+    cursor: pointer;
+    background: var(--card-bg) !important;
+    box-shadow: none !important;
+  }
+
+  .color-hex {
+    width: 88px !important;
+    padding: 7px 10px !important;
+    font-family: monospace !important;
+    font-size: 13px !important;
+    text-transform: uppercase;
+  }
+
+  /* Live Preview */
+  .preview-wrap {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+  }
+
+  .preview-nav-bar {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .preview-hero-area {
+    padding: 24px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background-size: cover;
+    background-position: center;
+    min-height: 80px;
+  }
+
+  .preview-hero-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .preview-search-btn {
+    padding: 7px 18px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .preview-body-area {
+    padding: 16px 14px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .preview-card {
+    flex: 1;
+    border-radius: 8px;
+    border: 1px solid;
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+  }
+
+  /* Upload area */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .upload-zone:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+
+  .upload-zone input[type="file"] {
+    display: none;
+  }
+
+  .current-img-preview {
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-track { position: absolute; inset: 0; border-radius: 12px; background: var(--border); cursor: pointer; transition: background 0.2s; }
+  .toggle-track::after { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; border-radius: 50%; background: white; transition: transform 0.2s; }
+  .toggle-switch input:checked + .toggle-track { background: var(--accent); }
+  .toggle-switch input:checked + .toggle-track::after { transform: translateX(20px); }
+
+  .full-span { grid-column: 1 / -1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('admin_settings') }}" enctype="multipart/form-data" id="settingsForm">
+
+  <!-- ── LIVE PREVIEW ── -->
+  <div class="settings-section full-span" style="margin-bottom:20px">
+    <div class="settings-section-header"><i class="fa-solid fa-eye"></i> Live Preview</div>
+    <div class="settings-body">
+      <div class="preview-wrap" id="previewWrap">
+        <!-- Nav -->
+        <div class="preview-nav-bar" id="previewNav">
+          <span id="previewBrandIcon">🚌</span>
+          <span id="previewSiteName">{{ settings.site_name }}</span>
+          <div style="margin-left:auto;display:flex;gap:8px;font-size:11px;font-weight:400">
+            <span>Home</span><span>All Routes</span>
+          </div>
+        </div>
+        <!-- Hero -->
+        <div class="preview-hero-area" id="previewHero">
+          <div class="preview-hero-text" id="previewHeroText">Where are you headed today?</div>
+          <div class="preview-search-btn" id="previewSearchBtn">Search Bus</div>
+        </div>
+        <!-- Body -->
+        <div class="preview-body-area" id="previewBody">
+          <div class="preview-card" id="previewCard1">Popular Route Card</div>
+          <div class="preview-card" id="previewCard2">Route Card</div>
+          <div class="preview-card" id="previewCard3">Route Card</div>
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--muted)">Updates live as you change settings below.</p>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+
+    <!-- ── BRAND ── -->
+    <div class="settings-section">
+      <div class="settings-section-header"><i class="fa-solid fa-tag"></i> Brand</div>
+      <div class="settings-body">
+        <div class="form-group">
+          <label>Site Name</label>
+          <input type="text" name="site_name" id="inp_site_name"
+                 value="{{ settings.site_name }}" placeholder="BusTrail"
+                 oninput="syncPreview()">
+        </div>
+        <div class="form-group">
+          <label>Logo Image URL <span style="font-weight:400;text-transform:none;font-size:10px;color:#b0a898">(optional)</span></label>
+          <input type="text" name="logo_url" id="inp_logo_url"
+                 value="{{ settings.logo_url }}" placeholder="https://example.com/logo.png"
+                 oninput="syncPreview()">
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">External URL for your logo image. Leave blank to use the bus icon.</div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Footer Text</label>
+          <input type="text" name="footer_text" value="{{ settings.footer_text }}"
+                 placeholder="BusTrail — Find your next bus.">
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HERO BACKGROUND IMAGE ── -->
+    <div class="settings-section">
+      <div class="settings-section-header"><i class="fa-solid fa-image"></i> Hero / Search Background Image</div>
+      <div class="settings-body">
+        {% if settings.hero_bg_image %}
+        <div class="current-img-preview">
+          <img src="{{ url_for('uploaded_file', filename=settings.hero_bg_image) }}"
+               alt="Current hero image"
+               style="width:100%;height:120px;object-fit:cover;display:block">
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <i class="fa-solid fa-circle-check" style="color:var(--accent)"></i>
+          <span style="font-size:12px;color:var(--muted)">Image set: <strong>{{ settings.hero_bg_image }}</strong></span>
+          <label style="
+            display:inline-flex;align-items:center;gap:4px;
+            background:rgba(192,57,43,0.1);color:var(--danger);
+            border:1px solid rgba(192,57,43,0.3);
+            border-radius:6px;padding:3px 10px;
+            font-size:11px;font-weight:700;cursor:pointer;
+            text-transform:none;letter-spacing:0
+          ">
+            <input type="checkbox" name="clear_hero_image" value="1" style="width:auto;padding:0;margin:0">
+            Remove image
+          </label>
+        </div>
+        {% endif %}
+
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('heroImgInput').click()">
+          <i class="fa-solid fa-cloud-arrow-up" style="font-size:28px;color:var(--muted);display:block;margin-bottom:8px"></i>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:4px">
+            <strong>Click to upload</strong> or drag & drop
+          </p>
+          <p style="font-size:11px;color:#b0a898">JPG, PNG, WEBP, GIF, SVG — max 5MB</p>
+          <div id="uploadFileName" style="margin-top:8px;font-size:12px;font-weight:700;color:var(--accent)"></div>
+        </div>
+        <input type="file" name="hero_bg_image_file" id="heroImgInput"
+               accept=".jpg,.jpeg,.png,.gif,.webp,.svg">
+
+        <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">
+          <i class="fa-solid fa-circle-info"></i>
+          The image appears behind the hero search section on the homepage. Choose a dark image for best text contrast, or adjust the hero background colour.
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NAV & HERO COLOURS ── -->
+    <div class="settings-section">
+      <div class="settings-section-header"><i class="fa-solid fa-palette"></i> Nav & Hero Colours</div>
+      <div class="settings-body">
+        {% set color_fields_1 = [
+          ('primary_color',  'Primary / Brand Colour',  'Logo, accents, buttons'),
+          ('accent_color',   'Accent Colour',            'Links, tags, focus rings'),
+          ('nav_bg_color',   'Navigation Background',    'Top nav and sidebar colour'),
+          ('hero_bg_color',  'Hero Background Colour',   'Search section background'),
+          ('font_color',     'Hero / Nav Text Colour',   'Text on dark backgrounds'),
+        ] %}
+        {% for key, label, desc in color_fields_1 %}
+        <div class="color-row">
+          <label>
+            {{ label }}
+            <span class="color-desc">{{ desc }}</span>
+          </label>
+          <div class="color-inputs">
+            <input type="color" id="cpick_{{ key }}" value="{{ settings[key] }}"
+                   oninput="document.getElementById('chex_{{ key }}').value=this.value.toUpperCase();syncPreview()">
+            <input type="text" name="{{ key }}" id="chex_{{ key }}"
+                   class="color-hex" value="{{ settings[key] }}" maxlength="7"
+                   oninput="syncColorPicker('{{ key }}');syncPreview()">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── BODY & CARD COLOURS ── -->
+    <div class="settings-section">
+      <div class="settings-section-header"><i class="fa-solid fa-fill-drip"></i> Page & Card Colours</div>
+      <div class="settings-body">
+        {% set color_fields_2 = [
+          ('body_bg_color',  'Page Background',    'Main site background colour'),
+          ('card_bg_color',  'Card / Table Background', 'Cards, table rows, forms'),
+          ('text_color',     'Body Text Colour',   'Main paragraph and table text'),
+        ] %}
+        {% for key, label, desc in color_fields_2 %}
+        <div class="color-row">
+          <label>
+            {{ label }}
+            <span class="color-desc">{{ desc }}</span>
+          </label>
+          <div class="color-inputs">
+            <input type="color" id="cpick_{{ key }}" value="{{ settings[key] }}"
+                   oninput="document.getElementById('chex_{{ key }}').value=this.value.toUpperCase();syncPreview()">
+            <input type="text" name="{{ key }}" id="chex_{{ key }}"
+                   class="color-hex" value="{{ settings[key] }}" maxlength="7"
+                   oninput="syncColorPicker('{{ key }}');syncPreview()">
+          </div>
+        </div>
+        {% endfor %}
+
+        <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
+          <p style="font-size:11px;color:var(--muted);line-height:1.6">
+            <i class="fa-solid fa-lightbulb" style="color:var(--primary)"></i>
+            <strong>Tip:</strong> For a dark theme set Page Background to <code>#1a1a1a</code>, Card to <code>#2a2a2a</code>, and Text to <code>#f0f0f0</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONTACT ── -->
+    <div class="settings-section">
+      <div class="settings-section-header"><i class="fa-solid fa-address-card"></i> Contact Information</div>
+      <div class="settings-body">
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:13px;font-weight:700">Show Contact Block in Footer</div>
+            <div style="font-size:11px;color:var(--muted)">Show phone, email, address in footer.</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" name="contact_show" value="1"
+                   {% if settings.contact_show == '1' %}checked{% endif %}>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Phone Number</label>
+          <input type="text" name="contact_phone" value="{{ settings.contact_phone }}"
+                 placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="text" name="contact_email" value="{{ settings.contact_email }}"
+                 placeholder="info@yourbusservice.com">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Address</label>
+          <input type="text" name="contact_address" value="{{ settings.contact_address }}"
+                 placeholder="123 Bus Depot Road, Kolkata">
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SAVE ── -->
+    <div class="settings-section" style="align-self:start">
+      <div class="settings-section-header"><i class="fa-solid fa-floppy-disk"></i> Save Changes</div>
+      <div class="settings-body">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.6">
+          All changes apply <strong>immediately</strong> to the public site after saving. The preview above updates as you type.
+        </p>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;font-size:15px;padding:12px">
+          <i class="fa-solid fa-floppy-disk"></i> Save All Settings
+        </button>
+        <a href="{{ url_for('home') }}" target="_blank"
+           class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px">
+          <i class="fa-solid fa-eye"></i> Preview Live Site
+        </a>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <p style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">Quick Themes</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyTheme('classic')" style="justify-content:center;font-size:11px">
+              🟡 Classic Gold
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyTheme('dark')" style="justify-content:center;font-size:11px">
+              ⚫ Dark Mode
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyTheme('ocean')" style="justify-content:center;font-size:11px">
+              🔵 Ocean Blue
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyTheme('forest')" style="justify-content:center;font-size:11px">
+              🟢 Forest Green
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /settings-grid -->
+</form>
+
+<script>
+  // ── Sync colour picker ↔ hex input ──
+  function syncColorPicker(key) {
+    const hex = document.getElementById('chex_' + key).value;
+    if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+      document.getElementById('cpick_' + key).value = hex;
+    }
+  }
+
+  // ── Live preview updater ──
+  function syncPreview() {
+    const g = id => document.getElementById(id);
+    const v = key => (g('chex_' + key) || {}).value || '';
+
+    const navBg    = v('nav_bg_color')   || '#0f0e0a';
+    const heroBg   = v('hero_bg_color')  || '#0f0e0a';
+    const bodyBg   = v('body_bg_color')  || '#f5f2ea';
+    const cardBg   = v('card_bg_color')  || '#ffffff';
+    const primary  = v('primary_color')  || '#c8973a';
+    const accent   = v('accent_color')   || '#1a6b6b';
+    const fontCol  = v('font_color')     || '#f5f2ea';
+    const textCol  = v('text_color')     || '#0f0e0a';
+    const siteName = (g('inp_site_name') || {}).value || 'BusTrail';
+    const logoUrl  = (g('inp_logo_url')  || {}).value || '';
+
+    // Nav bar
+    const nav = g('previewNav');
+    nav.style.background = navBg;
+    nav.style.color      = fontCol;
+
+    const nm = g('previewSiteName');
+    nm.style.color  = primary;
+    nm.textContent  = siteName;
+
+    const logoEl = g('previewBrandIcon');
+    if (logoUrl) {
+      logoEl.innerHTML = `<img src="${logoUrl}" style="height:22px;border-radius:3px;vertical-align:middle" onerror="this.style.display='none'">`;
+    } else {
+      logoEl.innerHTML = '🚌';
+    }
+
+    // Hero area
+    const hero = g('previewHero');
+    hero.style.backgroundColor = heroBg;
+    g('previewHeroText').style.color = fontCol;
+
+    const srchBtn = g('previewSearchBtn');
+    srchBtn.style.background = primary;
+    srchBtn.style.color      = '#0f0e0a';
+
+    // Body area
+    const bodyArea = g('previewBody');
+    bodyArea.style.background = bodyBg;
+
+    [g('previewCard1'), g('previewCard2'), g('previewCard3')].forEach(card => {
+      card.style.background   = cardBg;
+      card.style.color        = textCol;
+      card.style.borderColor  = accent + '44';
+    });
+  }
+
+  // ── File upload feedback ──
+  document.getElementById('heroImgInput').addEventListener('change', function() {
+    const f = this.files[0];
+    if (f) {
+      document.getElementById('uploadFileName').textContent = '✓ ' + f.name;
+      // Preview locally
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('previewHero').style.backgroundImage = `url(${e.target.result})`;
+        document.getElementById('previewHero').style.backgroundSize = 'cover';
+        document.getElementById('previewHero').style.backgroundPosition = 'center';
+      };
+      reader.readAsDataURL(f);
+    }
+  });
+
+  // Drag & drop on upload zone
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor = 'var(--accent)'; });
+  zone.addEventListener('dragleave', () => { zone.style.borderColor = ''; });
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.style.borderColor = '';
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const dt = new DataTransfer(); dt.items.add(file);
+      document.getElementById('heroImgInput').files = dt.files;
+      document.getElementById('uploadFileName').textContent = '✓ ' + file.name;
+    }
+  });
+
+  // ── Quick themes ──
+  const THEMES = {
+    classic: { primary_color:'#c8973a', accent_color:'#1a6b6b', nav_bg_color:'#0f0e0a', hero_bg_color:'#0f0e0a', body_bg_color:'#f5f2ea', card_bg_color:'#ffffff', text_color:'#0f0e0a', font_color:'#f5f2ea' },
+    dark:    { primary_color:'#e8b85a', accent_color:'#4eb8b8', nav_bg_color:'#111111', hero_bg_color:'#1a1a1a', body_bg_color:'#1e1e1e', card_bg_color:'#2a2a2a', text_color:'#e0e0e0', font_color:'#f0f0f0' },
+    ocean:   { primary_color:'#2196f3', accent_color:'#0077b6', nav_bg_color:'#023e8a', hero_bg_color:'#0077b6', body_bg_color:'#f0f8ff', card_bg_color:'#ffffff', text_color:'#1a1a2e', font_color:'#ffffff' },
+    forest:  { primary_color:'#52b788', accent_color:'#2d6a4f', nav_bg_color:'#1b4332', hero_bg_color:'#2d6a4f', body_bg_color:'#f1f8f4', card_bg_color:'#ffffff', text_color:'#1b4332', font_color:'#d8f3dc' },
+  };
+
+  function applyTheme(name) {
+    const t = THEMES[name];
+    if (!t) return;
+    Object.entries(t).forEach(([key, val]) => {
+      const hex  = document.getElementById('chex_' + key);
+      const pick = document.getElementById('cpick_' + key);
+      if (hex)  hex.value  = val;
+      if (pick) pick.value = val;
+    });
+    syncPreview();
+  }
+
+  // Init preview
+  syncPreview();
+</script>
+{% endblock %}

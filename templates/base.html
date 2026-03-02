@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ site_settings.site_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* ── DYNAMIC CSS VARIABLES FROM ADMIN SETTINGS ── */
+    :root {
+      --primary:    {{ site_settings.primary_color  | default('#c8973a') }};
+      --accent:     {{ site_settings.accent_color   | default('#1a6b6b') }};
+      --hero-bg:    {{ site_settings.hero_bg_color  | default('#0f0e0a') }};
+      --nav-bg:     {{ site_settings.nav_bg_color   | default('#0f0e0a') }};
+      --body-bg:    {{ site_settings.body_bg_color  | default('#f5f2ea') }};
+      --card-bg:    {{ site_settings.card_bg_color  | default('#ffffff') }};
+      --text-color: {{ site_settings.text_color     | default('#0f0e0a') }};
+      --font-color: {{ site_settings.font_color     | default('#f5f2ea') }};
+
+      /* Derived tokens */
+      --ink:        var(--text-color);
+      --paper:      var(--body-bg);
+      --cream:      color-mix(in srgb, var(--body-bg) 70%, #c8c0b0);
+      --gold:       var(--primary);
+      --gold-light: color-mix(in srgb, var(--primary) 80%, white);
+      --rust:       #b84c27;
+      --teal:       var(--accent);
+      --teal-light: color-mix(in srgb, var(--accent) 80%, white);
+      --muted:      color-mix(in srgb, var(--text-color) 50%, #a09080);
+      --border:     color-mix(in srgb, var(--body-bg) 30%, #c0bab0);
+      --shadow:     0 4px 24px rgba(15,14,10,0.10);
+      --shadow-lg:  0 12px 48px rgba(15,14,10,0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--body-bg);
+      color: var(--text-color);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--nav-bg);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: 60px;
+    }
+
+    .nav-brand {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--primary);
+      text-decoration: none;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-brand img {
+      height: 32px;
+      width: auto;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .nav-brand i { font-size: 16px; }
+
+    .nav-links { display: flex; gap: 4px; align-items: center; }
+
+    .nav-links a {
+      color: color-mix(in srgb, var(--font-color) 70%, transparent);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 400;
+      padding: 6px 14px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      background: color-mix(in srgb, var(--primary) 20%, transparent);
+      color: var(--primary);
+    }
+
+    .nav-hamburger {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    /* ── FLASH ── */
+    .flashes { max-width: 900px; margin: 20px auto 0; padding: 0 20px; }
+
+    .flash {
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .flash.success { background: #d4edda; color: #1a5928; border: 1px solid #a3d4ae; }
+    .flash.error   { background: #fce8e4; color: #7a2315; border: 1px solid #f0b5a8; }
+
+    /* ── MAIN ── */
+    main { min-height: calc(100vh - 60px - 200px); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--nav-bg);
+      color: var(--muted);
+      margin-top: 60px;
+    }
+
+    .footer-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 40px 20px 24px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 28px;
+    }
+
+    .footer-brand-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .footer-tagline {
+      font-size: 13px;
+      color: #5a5550;
+      line-height: 1.6;
+    }
+
+    .footer-col h4 {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #4a4540;
+      margin-bottom: 12px;
+    }
+
+    .footer-col a, .footer-col p {
+      display: block;
+      font-size: 13px;
+      color: #5a5550;
+      text-decoration: none;
+      margin-bottom: 6px;
+      transition: color 0.15s;
+    }
+
+    .footer-col a:hover { color: var(--primary); }
+
+    .footer-contact-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: #5a5550;
+      margin-bottom: 8px;
+    }
+
+    .footer-contact-item i {
+      color: var(--accent);
+      font-size: 12px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .footer-bottom p { font-size: 12px; color: #3a3830; }
+    .footer-bottom a { color: var(--primary); text-decoration: none; font-size: 12px; }
+
+    /* ── SHARED COMPONENTS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 8px;
+      font-family: 'Lato', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--teal-light); box-shadow: 0 4px 16px rgba(26,107,107,0.35); }
+
+    .btn-gold { background: var(--primary); color: var(--ink); }
+    .btn-gold:hover { background: var(--gold-light); box-shadow: 0 4px 16px rgba(200,151,58,0.35); }
+
+    .btn-ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+    .btn-ghost:hover { background: var(--accent); color: white; }
+
+    .btn-sm { padding: 7px 14px; font-size: 13px; }
+
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+    thead tr {
+      background: var(--ink);
+      color: var(--primary);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    th, td { padding: 13px 16px; text-align: left; }
+
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
+    tbody tr:hover { background: var(--cream); }
+    tbody tr:last-child { border-bottom: none; }
+
+    .form-group { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    input[type="text"], input[type="email"], input[type="password"],
+    input[type="time"], textarea, select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Lato', sans-serif;
+      font-size: 15px;
+      background: white;
+      color: var(--ink);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    .autocomplete-wrap { position: relative; }
+
+    .autocomplete-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0; right: 0;
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      z-index: 200;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: none;
+    }
+
+    .autocomplete-list.show { display: block; }
+
+    .autocomplete-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      transition: background 0.1s;
+    }
+
+    .autocomplete-item:hover, .autocomplete-item.active { background: var(--cream); }
+    .autocomplete-item i { color: var(--accent); font-size: 12px; }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 60px; left: 0; right: 0;
+        background: var(--hero-bg);
+        flex-direction: column;
+        padding: 12px;
+        gap: 2px;
+      }
+      .nav-links.open { display: flex; }
+      .nav-hamburger { display: block; }
+      th, td { padding: 10px 12px; }
+      .footer-grid { grid-template-columns: 1fr; gap: 24px; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<nav>
+  <a href="{{ url_for('home') }}" class="nav-brand">
+    {% if site_settings.logo_url %}
+      <img src="{{ site_settings.logo_url }}" alt="{{ site_settings.site_name }} logo">
+    {% else %}
+      <i class="fa-solid fa-bus"></i>
+    {% endif %}
+    {{ site_settings.site_name }}
+  </a>
+  <div class="nav-links" id="navLinks">
+    <a href="{{ url_for('home') }}"       class="{% if request.endpoint == 'home' %}active{% endif %}">
+      <i class="fa-solid fa-house"></i> Home
+    </a>
+    <a href="{{ url_for('all_routes') }}" class="{% if request.endpoint == 'all_routes' %}active{% endif %}">
+      <i class="fa-solid fa-map"></i> All Routes
+    </a>
+    <a href="#contact" style="font-size:13px">
+      <i class="fa-solid fa-envelope"></i> Contact
+    </a>
+    <a href="{{ url_for('admin_login') }}" style="color:#4a4540;font-size:12px">
+      <i class="fa-solid fa-lock"></i> Admin
+    </a>
+  </div>
+  <button class="nav-hamburger" id="hamburger" aria-label="Menu">
+    <i class="fa-solid fa-bars"></i>
+  </button>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes">
+      {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">
+          <i class="fa-solid {% if cat == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+          {{ msg }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<!-- ── FOOTER ── -->
+<footer id="contact">
+  <div class="footer-inner">
+    <div class="footer-grid">
+
+      <!-- Brand + tagline -->
+      <div>
+        <div class="footer-brand-name">
+          {% if site_settings.logo_url %}
+            <img src="{{ site_settings.logo_url }}" alt="logo"
+                 style="height:24px;vertical-align:middle;margin-right:6px;border-radius:3px">
+          {% else %}
+            <i class="fa-solid fa-bus" style="font-size:16px;margin-right:4px;vertical-align:middle"></i>
+          {% endif %}
+          {{ site_settings.site_name }}
+        </div>
+        <p class="footer-tagline">{{ site_settings.footer_text }}</p>
+      </div>
+
+      <!-- Quick links -->
+      <div class="footer-col">
+        <h4>Quick Links</h4>
+        <a href="{{ url_for('home') }}"><i class="fa-solid fa-house fa-fw" style="margin-right:4px;color:var(--accent)"></i> Home</a>
+        <a href="{{ url_for('all_routes') }}"><i class="fa-solid fa-map fa-fw" style="margin-right:4px;color:var(--accent)"></i> All Routes</a>
+        <a href="{{ url_for('admin_login') }}"><i class="fa-solid fa-lock fa-fw" style="margin-right:4px;color:var(--accent)"></i> Admin</a>
+      </div>
+
+      <!-- Contact details (controlled by settings) -->
+      {% if site_settings.contact_show == '1' and (site_settings.contact_phone or site_settings.contact_email or site_settings.contact_address) %}
+      <div class="footer-col">
+        <h4>Contact Us</h4>
+        {% if site_settings.contact_phone %}
+        <div class="footer-contact-item">
+          <i class="fa-solid fa-phone"></i>
+          <span>{{ site_settings.contact_phone }}</span>
+        </div>
+        {% endif %}
+        {% if site_settings.contact_email %}
+        <div class="footer-contact-item">
+          <i class="fa-solid fa-envelope"></i>
+          <a href="mailto:{{ site_settings.contact_email }}" style="color:#5a5550">{{ site_settings.contact_email }}</a>
+        </div>
+        {% endif %}
+        {% if site_settings.contact_address %}
+        <div class="footer-contact-item">
+          <i class="fa-solid fa-location-dot"></i>
+          <span>{{ site_settings.contact_address }}</span>
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <!-- Contact form column -->
+      <div class="footer-col">
+        <h4>Send a Message</h4>
+        <a href="#contact-form" style="color:var(--accent);font-size:13px">
+          <i class="fa-solid fa-paper-plane"></i> Use our contact form below
+        </a>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- ── CONTACT FORM ── -->
+    <div id="contact-form" style="
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+    ">
+      <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--font-color);margin-bottom:16px">
+        <i class="fa-solid fa-paper-plane" style="color:var(--primary);margin-right:8px"></i>
+        Send Us a Message
+      </h3>
+      <form action="{{ url_for('contact') }}" method="POST">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+          <div>
+            <label style="color:#4a4540;font-size:11px">Your Name *</label>
+            <input type="text" name="name" required placeholder="Full name"
+                   style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.1);color:var(--font-color)">
+          </div>
+          <div>
+            <label style="color:#4a4540;font-size:11px">Email Address *</label>
+            <input type="email" name="email" required placeholder="you@example.com"
+                   style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.1);color:var(--font-color)">
+          </div>
+        </div>
+        <div style="margin-bottom:14px">
+          <label style="color:#4a4540;font-size:11px">Bus Name <span style="font-weight:400;text-transform:none">(optional — which bus is your query about?)</span></label>
+          <input type="text" name="bus_name" placeholder="e.g. Rocket Express"
+                 style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.1);color:var(--font-color)">
+        </div>
+        <div style="margin-bottom:16px">
+          <label style="color:#4a4540;font-size:11px">Message *</label>
+          <textarea name="message" rows="3" required placeholder="Your question or feedback..."
+                    style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.1);color:var(--font-color);resize:vertical"></textarea>
+        </div>
+        <button type="submit" class="btn btn-gold" style="font-size:13px;padding:9px 20px">
+          <i class="fa-solid fa-paper-plane"></i> Send Message
+        </button>
+      </form>
+    </div>
+
+    <div class="footer-bottom">
+      <p>&copy; {{ site_settings.site_name }}. All rights reserved.</p>
+      <a href="{{ url_for('admin_login') }}">Admin Panel</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+{% block title %}BusTrail — Find Your Bus{% endblock %}
+
+{% block head %}
+<style>
+  /* ── HERO ── */
+  .hero {
+    background: var(--hero-bg);
+    padding: 72px 24px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 40px,
+      rgba(200,151,58,0.04) 40px,
+      rgba(200,151,58,0.04) 41px
+    );
+  }
+
+  .hero-inner {
+    max-width: 780px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.1s forwards;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: 800;
+    color: var(--paper);
+    line-height: 1.0;
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.2s forwards;
+  }
+
+  .hero h1 span { color: var(--gold); }
+
+  .hero-sub {
+    color: #8a8070;
+    font-size: 17px;
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.3s forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SEARCH CARD ── */
+  .search-card {
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    animation: fadeUp 0.5s 0.4s forwards;
+  }
+
+  .search-row {
+    display: grid;
+    grid-template-columns: 1fr 40px 1fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .swap-btn {
+    width: 40px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--teal);
+    font-size: 16px;
+    transition: background 0.15s, transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .swap-btn:hover { background: var(--teal); color: white; transform: rotate(180deg); }
+
+  .search-btn {
+    height: 44px;
+    padding: 0 28px;
+    white-space: nowrap;
+  }
+
+  /* ── POPULAR ROUTES ── */
+  .popular-section {
+    max-width: 1000px;
+    margin: 52px auto 0;
+    padding: 0 20px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .popular-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .popular-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    text-decoration: none;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    gap: 12px;
+  }
+
+  .popular-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+    border-color: var(--teal);
+  }
+
+  .popular-route {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+
+  .popular-route .arrow { color: var(--gold); font-size: 12px; }
+
+  .popular-count {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .rank-badge {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .rank-1 { background: var(--gold); color: var(--ink); }
+  .rank-2 { background: #c0c0c0; color: var(--ink); }
+  .rank-3 { background: #cd7f32; color: white; }
+  .rank-4, .rank-5 { background: var(--cream); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ── HOW TO USE ── */
+  .how-section {
+    max-width: 1000px;
+    margin: 52px auto;
+    padding: 0 20px;
+  }
+
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .how-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px 20px;
+  }
+
+  .how-num {
+    width: 32px;
+    height: 32px;
+    background: var(--ink);
+    color: var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+
+  .how-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .how-card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  @media (max-width: 640px) {
+    .search-row {
+      grid-template-columns: 1fr;
+    }
+    .swap-btn { display: none; }
+    .search-btn { width: 100%; justify-content: center; }
+    .hero { padding: 48px 20px 56px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero + Search -->
+<section class="hero" {% if site_settings.hero_bg_image %}style="background-image: url('/uploads/{{ site_settings.hero_bg_image }}'); background-size: cover; background-position: center; background-blend-mode: overlay;"{% endif %}>
+  <div class="hero-inner">
+    <p class="hero-eyebrow"><i class="fa-solid fa-location-dot"></i> &nbsp;Real-time Bus Schedules</p>
+    <h1>Where are you<br><span>headed today?</span></h1>
+    <p class="hero-sub">Search bus timetables across all routes, instantly.</p>
+
+    <div class="search-card">
+      <form action="{{ url_for('search') }}" method="POST">
+        <div class="search-row">
+          <div class="form-group autocomplete-wrap" style="margin:0">
+            <label for="from_location"><i class="fa-solid fa-circle-dot"></i> From</label>
+            <input type="text" id="from_location" name="from_location"
+                   placeholder="Departure city..." autocomplete="off" required>
+            <div class="autocomplete-list" id="from-list"></div>
+          </div>
+
+          <button type="button" class="swap-btn" id="swapBtn" title="Swap">
+            <i class="fa-solid fa-arrows-left-right"></i>
+          </button>
+
+          <div class="form-group autocomplete-wrap" style="margin:0">
+            <label for="to_location"><i class="fa-solid fa-location-dot"></i> To</label>
+            <input type="text" id="to_location" name="to_location"
+                   placeholder="Destination city..." autocomplete="off" required>
+            <div class="autocomplete-list" id="to-list"></div>
+          </div>
+
+          <button type="submit" class="btn btn-gold search-btn">
+            <i class="fa-solid fa-magnifying-glass"></i> Search
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Popular Routes -->
+{% if popular_routes %}
+<section class="popular-section">
+  <h2 class="section-title"><i class="fa-solid fa-fire" style="color:var(--rust)"></i> Top 5 Popular Routes</h2>
+  <div class="popular-grid">
+    {% for r in popular_routes %}
+    <a href="{{ url_for('route_detail', from_loc=r.from_location, to_loc=r.to_location) }}" class="popular-card">
+      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">
+        <div class="rank-badge rank-{{ loop.index }}">{{ loop.index }}</div>
+        <div class="popular-route">
+          {{ r.from_location }}
+          <span class="arrow"><i class="fa-solid fa-arrow-right"></i></span>
+          {{ r.to_location }}
+        </div>
+      </div>
+      <span class="popular-count">
+        <i class="fa-solid fa-magnifying-glass"></i> {{ r.search_count }}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="popular-section">
+  <div style="text-align:center; padding: 40px; color: var(--muted);">
+    <i class="fa-solid fa-bus" style="font-size:48px; margin-bottom:16px; display:block; opacity:0.3"></i>
+    <p style="font-size:16px;">No routes yet. <a href="{{ url_for('admin_login') }}" style="color:var(--teal)">Add routes via Admin</a> or upload a CSV.</p>
+  </div>
+</section>
+{% endif %}
+
+<!-- How to use -->
+<section class="how-section">
+  <h2 class="section-title"><i class="fa-solid fa-circle-info" style="color:var(--teal)"></i> How it works</h2>
+  <div class="how-grid">
+    <div class="how-card">
+      <div class="how-num">1</div>
+      <h3>Enter your route</h3>
+      <p>Type your departure city and destination. Suggestions appear as you type.</p>
+    </div>
+    <div class="how-card">
+      <div class="how-num">2</div>
+      <h3>Browse schedules</h3>
+      <p>See all buses, names, and departure times for your chosen route.</p>
+    </div>
+    <div class="how-card">
+      <div class="how-num">3</div>
+      <h3>Filter by time</h3>
+      <p>Narrow down to morning, afternoon, evening, or night departures.</p>
+    </div>
+    <div class="how-card">
+      <div class="how-num">4</div>
+      <h3>Explore all routes</h3>
+      <p>Browse every available connection from the <a href="{{ url_for('all_routes') }}" style="color:var(--teal)">All Routes</a> page.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ── Auto-suggest ──
+  function setupAutocomplete(inputId, listId) {
+    const input = document.getElementById(inputId);
+    const list  = document.getElementById(listId);
+    let active  = -1;
+
+    input.addEventListener('input', async () => {
+      const q = input.value.trim();
+      list.innerHTML = '';
+      active = -1;
+      if (q.length < 2) { list.classList.remove('show'); return; }
+
+      const res = await fetch(`/api/suggest-locations?q=${encodeURIComponent(q)}`);
+      const items = await res.json();
+
+      if (!items.length) { list.classList.remove('show'); return; }
+
+      items.forEach((loc, i) => {
+        const div = document.createElement('div');
+        div.className = 'autocomplete-item';
+        div.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${loc}`;
+        div.addEventListener('mousedown', () => {
+          input.value = loc;
+          list.classList.remove('show');
+        });
+        list.appendChild(div);
+      });
+      list.classList.add('show');
+    });
+
+    input.addEventListener('keydown', (e) => {
+      const items = list.querySelectorAll('.autocomplete-item');
+      if (e.key === 'ArrowDown') { active = Math.min(active + 1, items.length - 1); }
+      else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); }
+      else if (e.key === 'Enter' && active >= 0) {
+        e.preventDefault();
+        input.value = items[active].textContent.trim();
+        list.classList.remove('show');
+      }
+      items.forEach((el, i) => el.classList.toggle('active', i === active));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!input.contains(e.target)) list.classList.remove('show');
+    });
+  }
+
+  setupAutocomplete('from_location', 'from-list');
+  setupAutocomplete('to_location', 'to-list');
+
+  // ── Swap button ──
+  document.getElementById('swapBtn').addEventListener('click', () => {
+    const f = document.getElementById('from_location');
+    const t = document.getElementById('to_location');
+    [f.value, t.value] = [t.value, f.value];
+  });
+</script>
+{% endblock %}

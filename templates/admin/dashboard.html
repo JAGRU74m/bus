@@ -1,0 +1,170 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard — BusTrail Admin{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block head %}
+<style>
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(15,14,10,0.06);
+    transition: transform 0.15s;
+  }
+
+  .stat-card:hover { transform: translateY(-2px); }
+
+  .stat-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .stat-icon.teal { background: rgba(26,107,107,0.10); color: var(--teal); }
+  .stat-icon.gold { background: rgba(200,151,58,0.10); color: var(--gold); }
+  .stat-icon.rust { background: rgba(184,76,39,0.10); color: var(--rust); }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .quick-action {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-decoration: none;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.15s;
+    box-shadow: 0 2px 8px rgba(15,14,10,0.06);
+  }
+
+  .quick-action:hover {
+    border-color: var(--teal);
+    box-shadow: 0 4px 20px rgba(26,107,107,0.15);
+    transform: translateY(-2px);
+  }
+
+  .qa-icon {
+    width: 40px; height: 40px;
+    background: var(--cream);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    color: var(--teal);
+    flex-shrink: 0;
+  }
+
+  .qa-title { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+  .qa-desc { font-size: 12px; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon teal"><i class="fa-solid fa-route"></i></div>
+    <div>
+      <div class="stat-value">{{ total_routes }}</div>
+      <div class="stat-label">Total Routes</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon gold"><i class="fa-solid fa-location-dot"></i></div>
+    <div>
+      <div class="stat-value">{{ unique_locs }}</div>
+      <div class="stat-label">Unique Locations</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon rust"><i class="fa-solid fa-magnifying-glass"></i></div>
+    <div>
+      <div class="stat-value">{{ total_searches }}</div>
+      <div class="stat-label">Total Searches</div>
+    </div>
+  </div>
+  <div class="stat-card" style="{% if admin_unread_count > 0 %}border-color:rgba(200,151,58,0.4);{% endif %}">
+    <div class="stat-icon" style="background:rgba(184,76,39,0.10);color:var(--rust)">
+      <i class="fa-solid fa-envelope{% if admin_unread_count > 0 %}-open{% endif %}"></i>
+    </div>
+    <div>
+      <div class="stat-value" style="{% if admin_unread_count > 0 %}color:var(--rust){% endif %}">{{ admin_unread_count }}</div>
+      <div class="stat-label">Unread Messages</div>
+    </div>
+  </div>
+</div>
+
+<h3 style="font-family:'Syne',sans-serif; font-size:15px; font-weight:700; margin-bottom:14px; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px">Quick Actions</h3>
+
+<div class="quick-actions">
+  <a href="{{ url_for('admin_messages') }}" class="quick-action" {% if admin_unread_count > 0 %}style="border-color:rgba(200,151,58,0.4)"{% endif %}>
+    <div class="qa-icon" style="{% if admin_unread_count > 0 %}background:rgba(200,151,58,0.15);color:var(--gold){% endif %}">
+      <i class="fa-solid fa-envelope"></i>
+    </div>
+    <div>
+      <div class="qa-title">Messages {% if admin_unread_count > 0 %}<span style="background:var(--rust);color:white;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px">{{ admin_unread_count }}</span>{% endif %}</div>
+      <div class="qa-desc">View user contact messages</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin_settings') }}" class="quick-action">
+    <div class="qa-icon"><i class="fa-solid fa-palette"></i></div>
+    <div>
+      <div class="qa-title">Appearance</div>
+      <div class="qa-desc">Colors, logo, contact info</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin_upload_csv') }}" class="quick-action">
+    <div class="qa-icon"><i class="fa-solid fa-file-csv"></i></div>
+    <div>
+      <div class="qa-title">Upload CSV</div>
+      <div class="qa-desc">Bulk import from spreadsheet</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin_routes') }}" class="quick-action">
+    <div class="qa-icon"><i class="fa-solid fa-list"></i></div>
+    <div>
+      <div class="qa-title">Manage Routes</div>
+      <div class="qa-desc">View, edit, or delete routes</div>
+    </div>
+  </a>
+  <a href="{{ url_for('home') }}" target="_blank" class="quick-action">
+    <div class="qa-icon"><i class="fa-solid fa-eye"></i></div>
+    <div>
+      <div class="qa-title">View Site</div>
+      <div class="qa-desc">See the public timetable</div>
+    </div>
+  </a>
+</div>
+{% endblock %}

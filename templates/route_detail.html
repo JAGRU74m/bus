@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}{{ from_loc }} → {{ to_loc }} Timetable — BusTrail{% endblock %}
+
+{% block head %}
+<style>
+  .detail-hero {
+    background: var(--ink);
+    padding: 40px 24px;
+  }
+
+  .detail-hero-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .breadcrumb {
+    font-size: 12px;
+    color: #6b6456;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .breadcrumb a { color: var(--gold); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .detail-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(22px, 4vw, 38px);
+    color: var(--paper);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .detail-title .arrow { color: var(--gold); }
+
+  .stats-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #b0a898;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-pill strong { color: var(--gold); font-size: 15px; }
+
+  /* Time filter tabs */
+  .time-filters {
+    max-width: 1000px;
+    margin: 28px auto 0;
+    padding: 0 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .time-tab {
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    text-decoration: none;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    background: white;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .time-tab:hover { border-color: var(--teal); color: var(--teal); }
+
+  .time-tab.active {
+    background: var(--ink);
+    color: var(--gold);
+    border-color: var(--ink);
+  }
+
+  /* Timetable body */
+  .detail-body {
+    max-width: 1000px;
+    margin: 24px auto 48px;
+    padding: 0 20px;
+  }
+
+  .timetable-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .time-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--cream);
+    padding: 5px 12px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .period-icon { font-size: 13px; }
+
+  .no-filter-results {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+
+  .no-filter-results i { font-size: 40px; margin-bottom: 12px; display: block; opacity: 0.3; }
+
+  /* Via stops inline display */
+  .via-stops-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .via-stop {
+    display: inline-block;
+    background: rgba(26,107,107,0.08);
+    color: var(--teal);
+    border: 1px solid rgba(26,107,107,0.2);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .via-arrow {
+    color: var(--border);
+    font-size: 9px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-hero">
+  <div class="detail-hero-inner">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <i class="fa-solid fa-chevron-right" style="font-size:10px"></i>
+      <a href="{{ url_for('all_routes') }}">All Routes</a>
+      <i class="fa-solid fa-chevron-right" style="font-size:10px"></i>
+      Timetable
+    </div>
+
+    <div class="detail-title">
+      {{ from_loc }}
+      <span class="arrow"><i class="fa-solid fa-arrow-right"></i></span>
+      {{ to_loc }}
+    </div>
+
+    {% if stats %}
+    <div class="stats-row">
+      <div class="stat-pill">
+        <i class="fa-solid fa-bus"></i>
+        <strong>{{ stats.total }}</strong> buses total
+      </div>
+      <div class="stat-pill">
+        <i class="fa-solid fa-sun"></i>
+        First: <strong>{{ stats.first }}</strong>
+      </div>
+      <div class="stat-pill">
+        <i class="fa-solid fa-moon"></i>
+        Last: <strong>{{ stats.last }}</strong>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Time filters -->
+<div class="time-filters">
+  {% set tf = time_filter %}
+  <a href="{{ url_for('route_detail', from_loc=from_loc, to_loc=to_loc, time='all') }}"
+     class="time-tab {% if tf == 'all' %}active{% endif %}">
+    <i class="fa-solid fa-list"></i> All ({{ all_buses|length }})
+  </a>
+  <a href="{{ url_for('route_detail', from_loc=from_loc, to_loc=to_loc, time='morning') }}"
+     class="time-tab {% if tf == 'morning' %}active{% endif %}">
+    <i class="fa-solid fa-sun" style="color:#c8780a"></i> Morning
+  </a>
+  <a href="{{ url_for('route_detail', from_loc=from_loc, to_loc=to_loc, time='afternoon') }}"
+     class="time-tab {% if tf == 'afternoon' %}active{% endif %}">
+    <i class="fa-solid fa-cloud-sun" style="color:var(--rust)"></i> Afternoon
+  </a>
+  <a href="{{ url_for('route_detail', from_loc=from_loc, to_loc=to_loc, time='evening') }}"
+     class="time-tab {% if tf == 'evening' %}active{% endif %}">
+    <i class="fa-solid fa-cloud-moon" style="color:var(--teal)"></i> Evening
+  </a>
+  <a href="{{ url_for('route_detail', from_loc=from_loc, to_loc=to_loc, time='night') }}"
+     class="time-tab {% if tf == 'night' %}active{% endif %}">
+    <i class="fa-solid fa-moon" style="color:#4a3fa0"></i> Night
+  </a>
+</div>
+
+<div class="detail-body">
+  <div class="timetable-card">
+    {% if buses %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th><i class="fa-solid fa-bus"></i> Bus Name</th>
+              <th><i class="fa-solid fa-clock"></i> Departure</th>
+              <th><i class="fa-solid fa-map-pin"></i> Via Stops</th>
+              <th><i class="fa-solid fa-circle"></i> Period</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bus in buses %}
+            {% set h = bus.departure_time.split(':')[0]|int %}
+            <tr>
+              <td style="color:var(--muted);font-size:13px">{{ loop.index }}</td>
+              <td><strong>{{ bus.bus_name }}</strong></td>
+              <td>
+                <span class="time-badge">
+                  {% if h >= 5 and h < 12 %}
+                    <i class="period-icon fa-solid fa-sun" style="color:#c8780a"></i>
+                  {% elif h >= 12 and h < 17 %}
+                    <i class="period-icon fa-solid fa-cloud-sun" style="color:var(--rust)"></i>
+                  {% elif h >= 17 and h < 21 %}
+                    <i class="period-icon fa-solid fa-cloud-moon" style="color:var(--teal)"></i>
+                  {% else %}
+                    <i class="period-icon fa-solid fa-moon" style="color:#4a3fa0"></i>
+                  {% endif %}
+                  {{ bus.departure_time }}
+                </span>
+              </td>
+              <td>
+                {% if bus.stops %}
+                  <div class="via-stops-row">
+                    {% for stop in bus.stops %}
+                      <span class="via-stop">{{ stop.stop_name }}</span>
+                      {% if not loop.last %}
+                        <i class="fa-solid fa-chevron-right via-arrow"></i>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <span style="color:var(--border);font-size:12px">—</span>
+                {% endif %}
+              </td>
+              <td style="font-size:13px; color:var(--muted)">
+                {% if h >= 5 and h < 12 %}Morning
+                {% elif h >= 12 and h < 17 %}Afternoon
+                {% elif h >= 17 and h < 21 %}Evening
+                {% else %}Night{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="no-filter-results">
+        <i class="fa-solid fa-clock"></i>
+        <p>No buses in the <strong>{{ time_filter }}</strong> period for this route.</p>
+        <a href="{{ url_for('route_detail', from_loc=from_loc, to_loc=to_loc) }}"
+           class="btn btn-ghost btn-sm" style="margin-top:12px">Show all times</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap">
+    <a href="{{ url_for('home') }}" class="btn btn-ghost btn-sm">
+      <i class="fa-solid fa-search"></i> New Search
+    </a>
+    <a href="{{ url_for('all_routes') }}" class="btn btn-ghost btn-sm">
+      <i class="fa-solid fa-map"></i> All Routes
+    </a>
+  </div>
+</div>
+{% endblock %}

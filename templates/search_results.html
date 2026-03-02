@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}{{ from_loc }} → {{ to_loc }} — BusTrail{% endblock %}
+
+{% block head %}
+<style>
+  .results-header {
+    background: var(--ink);
+    padding: 40px 24px;
+  }
+
+  .results-header-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .breadcrumb {
+    font-size: 12px;
+    color: #6b6456;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .breadcrumb a { color: var(--gold); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .route-title {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .route-title h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 800;
+    color: var(--paper);
+  }
+
+  .route-title .arrow-icon {
+    color: var(--gold);
+    font-size: 20px;
+  }
+
+  .results-body {
+    max-width: 1000px;
+    margin: 32px auto;
+    padding: 0 20px;
+  }
+
+  .results-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .results-count {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .results-count span { color: var(--teal); }
+
+  .results-table-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .time-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--cream);
+    padding: 5px 12px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+
+  .via-stops-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .via-stop {
+    display: inline-block;
+    background: rgba(26,107,107,0.08);
+    color: var(--teal);
+    border: 1px solid rgba(26,107,107,0.2);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .via-arrow { color: var(--border); font-size: 9px; }
+
+  /* No results */
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .no-results-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+    opacity: 0.25;
+    display: block;
+  }
+
+  .no-results h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+
+  .no-results p { color: var(--muted); font-size: 15px; margin-bottom: 24px; }
+
+  .suggestion-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 24px; }
+
+  .suggestion-pill {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    text-decoration: none;
+    color: var(--teal);
+    font-weight: 700;
+    transition: background 0.15s;
+  }
+
+  .suggestion-pill:hover { background: var(--teal); color: white; }
+
+  .tag-morning   { color: #c8780a; }
+  .tag-afternoon { color: var(--rust); }
+  .tag-evening   { color: var(--teal); }
+  .tag-night     { color: #4a3fa0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="results-header">
+  <div class="results-header-inner">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <i class="fa-solid fa-chevron-right" style="font-size:10px"></i>
+      Search Results
+    </div>
+    <div class="route-title">
+      <h1>{{ from_loc }}</h1>
+      <span class="arrow-icon"><i class="fa-solid fa-arrow-right"></i></span>
+      <h1>{{ to_loc }}</h1>
+    </div>
+  </div>
+</div>
+
+<div class="results-body">
+  {% if results %}
+    <div class="results-meta">
+      <p class="results-count"><span>{{ results|length }}</span> bus{% if results|length != 1 %}es{% endif %} found</p>
+      <a href="{{ url_for('route_detail', from_loc=from_loc, to_loc=to_loc) }}" class="btn btn-ghost btn-sm">
+        <i class="fa-solid fa-calendar-days"></i> Full Timetable
+      </a>
+    </div>
+
+    <div class="results-table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th><i class="fa-solid fa-bus"></i> Bus Name</th>
+              <th><i class="fa-solid fa-clock"></i> Departure</th>
+              <th><i class="fa-solid fa-map-pin"></i> Via Stops</th>
+              <th><i class="fa-solid fa-route"></i> Route</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bus in results %}
+            <tr>
+              <td style="color:var(--muted);font-size:13px">{{ loop.index }}</td>
+              <td><strong>{{ bus.bus_name }}</strong></td>
+              <td>
+                <span class="time-badge">{{ bus.departure_time }}</span>
+              </td>
+              <td>
+                {% if bus.stops %}
+                  <div class="via-stops-row">
+                    {% for stop in bus.stops %}
+                      <span class="via-stop">{{ stop.stop_name }}</span>
+                      {% if not loop.last %}<i class="fa-solid fa-chevron-right via-arrow"></i>{% endif %}
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <span style="color:var(--border);font-size:12px">—</span>
+                {% endif %}
+              </td>
+              <td style="color:var(--muted);font-size:13px">
+                {{ bus.from_location }} → {{ bus.to_location }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  {% else %}
+    <div class="results-table-card no-results">
+      <i class="fa-solid fa-bus-slash no-results-icon"></i>
+      <h2>No buses found</h2>
+      <p>We couldn't find any buses from <strong>{{ from_loc }}</strong> to <strong>{{ to_loc }}</strong>.</p>
+
+      {% if suggestions and (suggestions.from or suggestions.to) %}
+        <p style="margin-bottom:12px;font-size:14px;color:var(--muted)">Did you mean one of these?</p>
+        <div class="suggestion-pills">
+          {% for loc in suggestions.from %}
+            <a href="{{ url_for('home') }}" class="suggestion-pill" onclick="window.location='/?from={{ loc }}'">
+              From: {{ loc }}
+            </a>
+          {% endfor %}
+          {% for loc in suggestions.to %}
+            <a href="{{ url_for('home') }}" class="suggestion-pill">
+              To: {{ loc }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <a href="{{ url_for('home') }}" class="btn btn-primary">
+          <i class="fa-solid fa-search"></i> Search Again
+        </a>
+        <a href="{{ url_for('all_routes') }}" class="btn btn-ghost">
+          <i class="fa-solid fa-map"></i> Browse All Routes
+        </a>
+      </div>
+    </div>
+  {% endif %}
+
+  <div style="margin-top: 20px">
+    <a href="{{ url_for('home') }}" class="btn btn-ghost btn-sm">
+      <i class="fa-solid fa-arrow-left"></i> New Search
+    </a>
+  </div>
+</div>
+{% endblock %}

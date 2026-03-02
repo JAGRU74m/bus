@@ -1,0 +1,159 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Upload CSV — BusTrail Admin{% endblock %}
+{% block page_title %}Upload CSV{% endblock %}
+
+{% block head %}
+<style>
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    margin-bottom: 20px;
+    background: var(--paper);
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--teal);
+    background: rgba(26,107,107,0.04);
+  }
+
+  .drop-zone i { font-size: 48px; color: var(--muted); margin-bottom: 12px; display: block; }
+  .drop-zone p { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
+  .drop-zone small { font-size: 12px; color: #b0a898; }
+
+  .result-box {
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+  }
+
+  .result-success { background: #d4edda; border: 1px solid #a3d4ae; color: #1a5928; }
+  .result-errors  { background: #fce8e4; border: 1px solid #f0b5a8; color: #7a2315; max-height: 200px; overflow-y: auto; }
+
+  .error-row { font-size: 13px; padding: 3px 0; font-family: monospace; }
+
+  .csv-format {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+
+  .csv-format code {
+    display: block;
+    font-family: monospace;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--teal);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:24px; align-items:start">
+
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="fa-solid fa-file-csv" style="color:var(--teal)"></i> Upload CSV File</h3>
+    </div>
+    <div class="card-body">
+
+      {% if results %}
+        {% if results.added %}
+        <div class="result-box result-success">
+          <strong><i class="fa-solid fa-circle-check"></i> {{ results.added }} route{% if results.added != 1 %}s{% endif %} imported successfully!</strong>
+        </div>
+        {% endif %}
+
+        {% if results.errors %}
+        <div class="result-box result-errors">
+          <strong><i class="fa-solid fa-triangle-exclamation"></i> {{ results.errors|length }} error{% if results.errors|length != 1 %}s{% endif %}:</strong>
+          {% for err in results.errors %}
+          <div class="error-row">{{ err }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endif %}
+
+      <form method="POST" enctype="multipart/form-data" id="csvForm">
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('csv_file').click()">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <p>Click to choose a CSV file, or drag & drop here</p>
+          <small>Maximum file size: 5MB · CSV format only</small>
+          <div id="fileName" style="margin-top:10px; font-weight:700; color:var(--teal); font-size:14px"></div>
+        </div>
+        <input type="file" name="csv_file" id="csv_file" accept=".csv" style="display:none">
+
+        <button type="submit" class="btn btn-primary" id="uploadBtn" disabled>
+          <i class="fa-solid fa-upload"></i> Upload & Import
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 style="font-size:14px">Required Format</h3>
+      </div>
+      <div class="card-body">
+        <p style="font-size:13px; color:var(--muted); margin-bottom:12px">Your CSV must have these required columns, plus an optional <code>via</code> column for intermediate stops:</p>
+        <div class="csv-format">
+          <code>from_location,to_location,bus_name,departure_time,via</code>
+          <div style="margin-top:10px; color:var(--muted); font-size:12px">Example rows:</div>
+          <code>Kolkata,Purulia,Rocket Express,06:30,Burdwan;Bankura</code>
+          <code style="margin-top:6px">Howrah,Medinipur,Star Bus,09:15,</code>
+        </div>
+        <div style="margin-top:16px; font-size:12px; color:var(--muted)">
+          <p><i class="fa-solid fa-circle-info" style="color:var(--teal)"></i> Time format: 24-hour HH:MM</p>
+          <p style="margin-top:4px"><i class="fa-solid fa-circle-info" style="color:var(--teal)"></i> Location names are auto-capitalized</p>
+          <p style="margin-top:4px"><i class="fa-solid fa-map-pin" style="color:var(--teal)"></i> <strong>via</strong> column: separate stops with <strong>semicolons</strong> (;), leave blank if none</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const fileInput = document.getElementById('csv_file');
+  const dropZone  = document.getElementById('dropZone');
+  const fileName  = document.getElementById('fileName');
+  const uploadBtn = document.getElementById('uploadBtn');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) {
+      fileName.textContent = fileInput.files[0].name;
+      uploadBtn.disabled = false;
+    }
+  });
+
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.csv')) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      fileInput.files = dt.files;
+      fileName.textContent = file.name;
+      uploadBtn.disabled = false;
+    } else {
+      alert('Please drop a .csv file.');
+    }
+  });
+</script>
+{% endblock %}

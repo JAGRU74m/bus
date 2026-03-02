@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}All Routes — BusTrail{% endblock %}
+
+{% block head %}
+<style>
+  .all-routes-hero {
+    background: var(--ink);
+    padding: 48px 24px 40px;
+  }
+
+  .all-routes-hero-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .all-routes-hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 5vw, 44px);
+    color: var(--paper);
+    margin-bottom: 8px;
+  }
+
+  .all-routes-hero p { color: #8a8070; font-size: 16px; margin-bottom: 24px; }
+
+  .route-search-bar {
+    display: flex;
+    gap: 10px;
+    max-width: 480px;
+  }
+
+  .route-search-bar input {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    color: var(--paper);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-family: 'Lato', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .route-search-bar input::placeholder { color: #6b6456; }
+  .route-search-bar input:focus { border-color: var(--gold); }
+
+  .routes-body {
+    max-width: 1000px;
+    margin: 32px auto;
+    padding: 0 20px;
+  }
+
+  .routes-stats {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+  }
+
+  .stat-chip strong { color: var(--ink); font-size: 16px; }
+
+  .routes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  .route-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-decoration: none;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    box-shadow: var(--shadow);
+  }
+
+  .route-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 32px rgba(15,14,10,0.14);
+    border-color: var(--teal);
+  }
+
+  .route-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .route-card-header .from { color: var(--ink); }
+  .route-card-header .arrow { color: var(--gold); font-size: 12px; }
+  .route-card-header .to { color: var(--teal); }
+
+  .route-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bus-count {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .bus-count i { color: var(--rust); }
+
+  .view-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--teal);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .no-results-msg {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .no-results-msg i { font-size: 48px; margin-bottom: 16px; display: block; opacity: 0.25; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="all-routes-hero">
+  <div class="all-routes-hero-inner">
+    <h1>All Routes</h1>
+    <p>Browse every available bus connection</p>
+    <form method="GET" action="{{ url_for('all_routes') }}" class="route-search-bar">
+      <input type="text" name="q" value="{{ query }}" placeholder="Filter by city name..." autofocus>
+      <button type="submit" class="btn btn-gold btn-sm">
+        <i class="fa-solid fa-filter"></i> Filter
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="routes-body">
+  <div class="routes-stats">
+    <div class="stat-chip">
+      <i class="fa-solid fa-route" style="color:var(--teal)"></i>
+      <strong>{{ routes|length }}</strong> route{% if routes|length != 1 %}s{% endif %}
+    </div>
+    {% if query %}
+    <div class="stat-chip">
+      <i class="fa-solid fa-filter" style="color:var(--gold)"></i>
+      Filtered by: <strong>{{ query }}</strong>
+      &nbsp;<a href="{{ url_for('all_routes') }}" style="color:var(--rust);font-size:12px"><i class="fa-solid fa-xmark"></i> Clear</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if routes %}
+    <div class="routes-grid">
+      {% for route in routes %}
+      <a href="{{ url_for('route_detail', from_loc=route.from_location, to_loc=route.to_location) }}" class="route-card">
+        <div class="route-card-header">
+          <span class="from">{{ route.from_location }}</span>
+          <span class="arrow"><i class="fa-solid fa-arrow-right"></i></span>
+          <span class="to">{{ route.to_location }}</span>
+        </div>
+        <div class="route-card-footer">
+          <span class="bus-count">
+            <i class="fa-solid fa-bus"></i>
+            {{ route.count }} bus{% if route.count != 1 %}es{% endif %}
+          </span>
+          <span class="view-link">
+            View timetable <i class="fa-solid fa-arrow-right"></i>
+          </span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="no-results-msg">
+      <i class="fa-solid fa-map-location-dot"></i>
+      <p style="font-size:16px">No routes found{% if query %} for "{{ query }}"{% endif %}.</p>
+      {% if query %}
+        <a href="{{ url_for('all_routes') }}" class="btn btn-ghost btn-sm" style="margin-top:12px">Clear filter</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

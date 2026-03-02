@@ -1,0 +1,113 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Routes — BusTrail Admin{% endblock %}
+{% block page_title %}Manage Routes{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3><i class="fa-solid fa-list" style="color:var(--teal)"></i> All Routes</h3>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+      <form method="GET" style="display:flex; gap:8px">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search routes..."
+               style="width:200px; padding:7px 12px; font-size:13px">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-search"></i>
+        </button>
+        {% if q %}<a href="{{ url_for('admin_routes') }}" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+      </form>
+      <a href="{{ url_for('admin_add_route') }}" class="btn btn-gold btn-sm">
+        <i class="fa-solid fa-plus"></i> Add Route
+      </a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>From</th>
+          <th>To</th>
+          <th>Bus Name</th>
+          <th>Departure</th>
+          <th>Via Stops</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for route in routes.items %}
+        <tr>
+          <td style="color:var(--muted); font-size:13px">{{ route.id }}</td>
+          <td><strong>{{ route.from_location }}</strong></td>
+          <td>{{ route.to_location }}</td>
+          <td>{{ route.bus_name }}</td>
+          <td>
+            <span style="font-family:'Syne',sans-serif; font-weight:700; background:var(--cream); padding:3px 10px; border-radius:5px; font-size:14px">
+              {{ route.departure_time }}
+            </span>
+          </td>
+          <td style="font-size:12px; color:var(--teal);">
+            {% if route.stops %}
+              <i class="fa-solid fa-map-pin"></i>
+              {{ route.stops | map(attribute='stop_name') | join(' › ') }}
+            {% else %}
+              <span style="color:var(--border)">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex; gap:6px">
+              <a href="{{ url_for('admin_edit_route', id=route.id) }}" class="btn btn-ghost btn-sm">
+                <i class="fa-solid fa-pen"></i>
+              </a>
+              <a href="{{ url_for('admin_delete_route', id=route.id) }}"
+                 class="btn btn-danger btn-sm"
+                 onclick="return confirm('Delete this route?')">
+                <i class="fa-solid fa-trash"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center; padding:40px; color:var(--muted)">
+            No routes found. <a href="{{ url_for('admin_add_route') }}" style="color:var(--teal)">Add one</a> or
+            <a href="{{ url_for('admin_upload_csv') }}" style="color:var(--teal)">upload a CSV</a>.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if routes.pages > 1 %}
+  <div style="padding:16px 22px; display:flex; gap:8px; align-items:center; border-top:1px solid var(--border); flex-wrap:wrap">
+    {% if routes.has_prev %}
+      <a href="{{ url_for('admin_routes', page=routes.prev_num, q=q) }}" class="btn btn-ghost btn-sm">
+        <i class="fa-solid fa-chevron-left"></i> Prev
+      </a>
+    {% endif %}
+
+    {% for p in routes.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+        <a href="{{ url_for('admin_routes', page=p, q=q) }}"
+           class="btn btn-sm {% if p == routes.page %}btn-primary{% else %}btn-ghost{% endif %}">
+          {{ p }}
+        </a>
+      {% else %}
+        <span style="color:var(--muted)">…</span>
+      {% endif %}
+    {% endfor %}
+
+    {% if routes.has_next %}
+      <a href="{{ url_for('admin_routes', page=routes.next_num, q=q) }}" class="btn btn-ghost btn-sm">
+        Next <i class="fa-solid fa-chevron-right"></i>
+      </a>
+    {% endif %}
+
+    <span style="font-size:13px; color:var(--muted); margin-left:8px">
+      {{ routes.total }} total
+    </span>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

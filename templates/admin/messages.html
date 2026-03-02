@@ -1,0 +1,221 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Messages — BusTrail Admin{% endblock %}
+{% block page_title %}Messages Inbox{% endblock %}
+
+{% block head %}
+<style>
+  .filter-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .filter-tab {
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    text-decoration: none;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    background: white;
+    transition: all 0.15s;
+  }
+
+  .filter-tab:hover { border-color: var(--teal); color: var(--teal); }
+  .filter-tab.active { background: var(--ink); color: var(--gold); border-color: var(--ink); }
+
+  .msg-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    transition: box-shadow 0.15s;
+    position: relative;
+  }
+
+  .msg-card.unread {
+    border-left: 3px solid var(--gold);
+    background: #fffdf7;
+  }
+
+  .msg-card:hover { box-shadow: 0 4px 16px rgba(15,14,10,0.10); }
+
+  .msg-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .msg-sender {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .msg-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--teal);
+    flex-shrink: 0;
+  }
+
+  .msg-name { font-weight: 700; font-size: 14px; }
+  .msg-email { font-size: 12px; color: var(--muted); }
+
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .msg-time { font-size: 12px; color: var(--muted); }
+
+  .unread-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .msg-bus-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(26,107,107,0.1);
+    color: var(--teal);
+    border: 1px solid rgba(26,107,107,0.2);
+    border-radius: 4px;
+    padding: 2px 8px;
+  }
+
+  .msg-body {
+    font-size: 14px;
+    color: #3a3530;
+    line-height: 1.6;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    background: var(--paper);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .msg-actions { display: flex; gap: 8px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state i { font-size: 56px; opacity: 0.2; display: block; margin-bottom: 16px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="filter-tabs">
+  <a href="{{ url_for('admin_messages', filter='all') }}"
+     class="filter-tab {% if msg_filter == 'all' %}active{% endif %}">
+    All
+  </a>
+  <a href="{{ url_for('admin_messages', filter='unread') }}"
+     class="filter-tab {% if msg_filter == 'unread' %}active{% endif %}">
+    Unread {% if unread > 0 %}<span style="background:var(--rust);color:white;border-radius:10px;padding:1px 6px;font-size:10px;margin-left:4px">{{ unread }}</span>{% endif %}
+  </a>
+  <a href="{{ url_for('admin_messages', filter='read') }}"
+     class="filter-tab {% if msg_filter == 'read' %}active{% endif %}">
+    Read
+  </a>
+</div>
+
+{% if messages.items %}
+  {% for msg in messages.items %}
+  <div class="msg-card {% if not msg.is_read %}unread{% endif %}">
+    <div class="msg-header">
+      <div class="msg-sender">
+        <div class="msg-avatar">{{ msg.name[0].upper() }}</div>
+        <div>
+          <div class="msg-name">
+            {{ msg.name }}
+            {% if not msg.is_read %}<span class="unread-dot" style="display:inline-block;margin-left:6px;vertical-align:middle"></span>{% endif %}
+          </div>
+          <div class="msg-email">{{ msg.email }}</div>
+        </div>
+      </div>
+      <div class="msg-meta">
+        {% if msg.bus_name %}
+          <span class="msg-bus-tag">
+            <i class="fa-solid fa-bus"></i> {{ msg.bus_name }}
+          </span>
+        {% endif %}
+        <span class="msg-time">
+          <i class="fa-regular fa-clock"></i>
+          {{ msg.sent_at.strftime('%d %b %Y, %H:%M') if msg.sent_at else '—' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="msg-body">{{ msg.message }}</div>
+
+    <div class="msg-actions">
+      {% if not msg.is_read %}
+      <a href="{{ url_for('admin_mark_read', id=msg.id) }}" class="btn btn-ghost btn-sm">
+        <i class="fa-solid fa-check"></i> Mark as Read
+      </a>
+      {% endif %}
+      <a href="mailto:{{ msg.email }}?subject=Re: Your query on {{ site_settings.site_name }}"
+         class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-reply"></i> Reply by Email
+      </a>
+      <a href="{{ url_for('admin_delete_message', id=msg.id) }}"
+         class="btn btn-danger btn-sm"
+         onclick="return confirm('Delete this message?')">
+        <i class="fa-solid fa-trash"></i>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if messages.pages > 1 %}
+  <div style="display:flex; gap:8px; align-items:center; margin-top:16px; flex-wrap:wrap">
+    {% if messages.has_prev %}
+      <a href="{{ url_for('admin_messages', page=messages.prev_num, filter=msg_filter) }}" class="btn btn-ghost btn-sm">
+        <i class="fa-solid fa-chevron-left"></i> Prev
+      </a>
+    {% endif %}
+    <span style="font-size:13px; color:var(--muted)">Page {{ messages.page }} of {{ messages.pages }}</span>
+    {% if messages.has_next %}
+      <a href="{{ url_for('admin_messages', page=messages.next_num, filter=msg_filter) }}" class="btn btn-ghost btn-sm">
+        Next <i class="fa-solid fa-chevron-right"></i>
+      </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+{% else %}
+  <div class="empty-state">
+    <i class="fa-solid fa-inbox"></i>
+    <p style="font-size:16px; margin-bottom:6px">
+      {% if msg_filter == 'unread' %}No unread messages.
+      {% elif msg_filter == 'read' %}No read messages yet.
+      {% else %}No messages yet.{% endif %}
+    </p>
+    <p style="font-size:13px">Messages sent by users via the contact form will appear here.</p>
+  </div>
+{% endif %}
+{% endblock %}
